@@ -44,21 +44,29 @@ import { keadaanPendaftaran, tanggalPanjang } from "@/lib/registrasi";
  */
 export default function HomeRegist({ identitas, keadaanAwal }) {
   const [keadaan, setKeadaan] = useState(keadaanAwal);
+  const [adaLanjut, setAdaLanjut] = useState(false);
 
   useEffect(() => {
     setKeadaan(keadaanPendaftaran(identitas));
+    if (typeof window !== "undefined") {
+      const p = new URLSearchParams(window.location.search);
+      setAdaLanjut(Boolean((p.get("lanjut") || "").trim()));
+    }
   }, [identitas]);
 
+  const tampilFormulir = keadaan === "buka" || adaLanjut;
+
   /*
-   * Wadah formulirnya baru ada di DOM setelah keadaannya "buka". Kalau
+   * Wadah formulirnya baru ada di DOM setelah keadaannya "buka" (atau datang
+   * dari tautan perbaikan `?lanjut=` walau pendaftaran sudah tutup). Kalau
    * skripnya sudah termuat lebih dulu — dan pada perpindahan halaman memang
    * begitu — ia sudah selesai memindai dan tidak akan memindai lagi sendiri.
    */
   useEffect(() => {
-    if (keadaan === "buka" && typeof window !== "undefined") {
+    if (tampilFormulir && typeof window !== "undefined") {
       window.IysaDaftar?.pasang();
     }
-  }, [keadaan]);
+  }, [tampilFormulir]);
 
   const tahun = identitas?.tahun ?? "";
   const judul = `${identitas?.akronim ?? "GYIIF"} ${tahun}`.trim();
@@ -173,7 +181,7 @@ export default function HomeRegist({ identitas, keadaanAwal }) {
             )}
           </header>
 
-          {keadaan === "buka" ? (
+          {tampilFormulir ? (
             /*
              * Wadah formulir sisipan. Dibiarkan kosong di sini — berkas
              * `daftar.js` yang mengisinya, di dalam shadow root supaya CSS
